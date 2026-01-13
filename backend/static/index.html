@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AplcAI - 多智能体股票分析决策系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+
+        /* 粒子背景 */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* 渐变卡片效果 */
+        .gradient-card-cyan {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(8, 145, 178, 0.05) 100%);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+        .gradient-card-violet {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(124, 58, 237, 0.05) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+        .gradient-card-emerald {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .gradient-card-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        .gradient-card-indigo {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(79, 70, 229, 0.05) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        .gradient-card-fuchsia {
+            background: linear-gradient(135deg, rgba(217, 70, 239, 0.1) 0%, rgba(192, 38, 211, 0.05) 100%);
+            border: 1px solid rgba(217, 70, 239, 0.3);
+        }
+        .gradient-card-orange {
+            background: linear-gradient(135deg, rgba(251, 146, 60, 0.1) 0%, rgba(249, 115, 22, 0.05) 100%);
+            border: 1px solid rgba(251, 146, 60, 0.3);
+        }
+        .gradient-card-amber {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .gradient-card-red {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.05) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .gradient-card-slate {
+            background: linear-gradient(135deg, rgba(100, 116, 139, 0.1) 0%, rgba(71, 85, 105, 0.05) 100%);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+        
+        /* 打字光标 */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background: #3b82f6;
+            animation: blink 1s infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        
+        /* 滚动条 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        /* 自定义滑块 */
+        .custom-range {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 9999px;
+            outline: none;
+            border: 1px solid #334155;
+        }
+        .custom-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            border: 2px solid #0f172a;
+            cursor: pointer;
+        }
+        .custom-range::-webkit-slider-thumb:hover {
+            background: #60a5fa;
+            transform: scale(1.1);
+        }
+        
+        /* 智能体图标背景色 */
+        .agent-icon-bg[data-color="slate"] { background: linear-gradient(135deg, rgba(100, 116, 139, 0.2), rgba(71, 85, 105, 0.1)); }
+        .agent-icon-bg[data-color="cyan"] { background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(8, 145, 178, 0.1)); }
+        .agent-icon-bg[data-color="violet"] { background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(124, 58, 237, 0.1)); }
+        .agent-icon-bg[data-color="emerald"] { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1)); }
+        .agent-icon-bg[data-color="blue"] { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.1)); }
+        .agent-icon-bg[data-color="indigo"] { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(79, 70, 229, 0.1)); }
+        .agent-icon-bg[data-color="fuchsia"] { background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(192, 38, 211, 0.1)); }
+        .agent-icon-bg[data-color="orange"] { background: linear-gradient(135deg, rgba(251, 146, 60, 0.2), rgba(249, 115, 22, 0.1)); }
+        .agent-icon-bg[data-color="amber"] { background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.1)); }
+        .agent-icon-bg[data-color="red"] { background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.1)); }
+        
+        /* 骨架屏加载动画 */
+        .skeleton {
+            background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .skeleton-line {
+            height: 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #fff;
+            /* text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 40px #fff, 0 0 80px #3b82f6; */
+            
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <canvas id="particles-canvas"></canvas>
+    
+    <div class="relative z-10 container mx-auto px-4 py-8 max-w-[1800px]">
+        <!-- 头部 -->
+        <header class="text-center mb-12">
+            <div class="inline-flex items-center gap-3 mb-4">
+                <span class="text-5xl">🚀</span>
+                <h1 class="text-5xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+                    AplcAI
+                </h1>
+            </div>
+
+            <p class="text-xl text-slate-400 mb-2">多智能体股票分析决策系统</p>
+            <p class="text-sm text-slate-500">Institutional Grade Multi-Agent System</p>
+            <p class="text-xl text-slate-400 mb-2">部署由10位AI专家组成的决策委员会。接入聚合数据API实时行情，全方位扫描A股投资机会。</p>
+            <div class="flex gap-3 justify-center mt-4">
+                <button onclick="toggleConfig()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm transition-colors">
+                    ⚙️ 配置模式
+                </button>
+                <button onclick="openModelManager()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm transition-colors">
+                    🎯 模型管理
+                </button>
+            </div>
+        </header>
+
+        <!-- 输入区域 -->
+        <div class="mb-8 max-w-4xl mx-auto bg-slate-800/50 backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-slate-700">
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4">
+                <input 
+                    type="text" 
+                    id="stockCode" 
+                    placeholder="请输入股票代码（如：600519）"
+                    maxlength="6"
+                    class="flex-1 px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                >
+                <button 
+                    onclick="startAnalysis()" 
+                    id="analyzeBtn"
+                    class="w-full sm:w-auto px-6 sm:px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 rounded-xl font-semibold transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/25 whitespace-nowrap"
+                >
+                    开始分析
+                </button>
+            </div>
+            
+            <details class="mt-4">
+                <summary class="cursor-pointer text-slate-400 hover:text-slate-300 text-sm flex items-center gap-2">
+                    <span>⚙️ API 配置（可选 - 后端已配置可忽略）</span>
+                    <div class="flex gap-2 ml-auto">
+                        <div class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot-gemini"></span>
+                            <span class="text-xs">Gemini</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot-deepseek"></span>
+                            <span class="text-xs">DeepSeek</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot-qwen"></span>
+                            <span class="text-xs">Qwen</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot-siliconflow"></span>
+                            <span class="text-xs">SF</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="status-dot-juhe"></span>
+                            <span class="text-xs">Juhe</span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">🌟 Gemini API Key <span id="gemini-status" class="text-green-400"></span></label>
+                        <input type="password" id="geminiKey" placeholder="用于宏观/行业分析" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">🧠 DeepSeek API Key <span id="deepseek-status" class="text-green-400"></span></label>
+                        <input type="password" id="deepseekKey" placeholder="用于深度分析" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">🎯 通义千问 API Key <span id="qwen-status" class="text-green-400"></span></label>
+                        <input type="password" id="qwenKey" placeholder="用于专业分析" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">💎 硅基流动 API Key <span id="siliconflow-status" class="text-green-400"></span></label>
+                        <input type="password" id="siliconflowKey" placeholder="支持50+模型" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">📊 聚合数据 API Key <span id="juhe-status" class="text-green-400"></span></label>
+                        <input type="password" id="juheKey" placeholder="获取实时行情" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <!-- 智能体网格 - 4阶段布局 -->
+        <div class="space-y-8 mb-8">
+            <!-- 第一阶段：分析师团队 -->
+            <div>
+                <h3 class="text-lg font-semibold text-slate-300 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">📊</span>
+                    <span>第一阶段 - 并行专业分析</span>
+                </h3>
+                <div id="stage1Grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"></div>
+            </div>
+            
+            <!-- 第二阶段：经理团队 -->
+            <div>
+                <h3 class="text-lg font-semibold text-slate-300 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">👔</span>
+                    <span>第二阶段 - 策略整合</span>
+                </h3>
+                <div id="stage2Grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </div>
+            
+            <!-- 第三阶段：风控团队 -->
+            <div>
+                <h3 class="text-lg font-semibold text-slate-300 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">⚠️</span>
+                    <span>第三阶段 - 风控评估</span>
+                </h3>
+                <div id="stage3Grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </div>
+            
+            <!-- 第四阶段：总经理决策 -->
+            <div>
+                <h3 class="text-lg font-semibold text-slate-300 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">👑</span>
+                    <span>第四阶段 - 最终决策</span>
+                </h3>
+                <div id="stage4Grid" class="grid grid-cols-1 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- 模型管理弹窗 -->
+        <div id="modelManagerModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-slate-800 rounded-2xl p-6 max-w-4xl w-full max-h-[80vh] overflow-hidden flex flex-col border border-slate-700">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-white">🎯 模型管理</h2>
+                    <button onclick="closeModelManager()" class="text-slate-400 hover:text-white text-2xl">×</button>
+                </div>
+                
+                <div class="mb-4 space-y-3">
+                    <div class="flex gap-4">
+                        <input type="text" id="modelSearch" placeholder="搜索模型..." class="flex-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        <button onclick="selectAllModels()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm">全选</button>
+                        <button onclick="deselectAllModels()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm">取消全选</button>
+                        <button onclick="saveModelSelection()" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-sm">保存</button>
+                    </div>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="filterModelType('all')" class="model-type-filter px-3 py-1 bg-blue-600 rounded-lg text-xs" data-type="all">全部</button>
+                        <button onclick="filterModelType('qwen')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="qwen">Qwen</button>
+                        <button onclick="filterModelType('llama')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="llama">Llama</button>
+                        <button onclick="filterModelType('deepseek')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="deepseek">DeepSeek</button>
+                        <button onclick="filterModelType('gemma')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="gemma">Gemma</button>
+                        <button onclick="filterModelType('mistral')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="mistral">Mistral</button>
+                        <button onclick="filterModelType('yi')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="yi">Yi</button>
+                        <button onclick="filterModelType('glm')" class="model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs" data-type="glm">GLM</button>
+                    </div>
+                </div>
+                
+                <div class="text-sm text-slate-400 mb-2">
+                    已加载 <span id="totalModels" class="text-blue-400 font-bold">0</span> 个模型 | 
+                    已选中 <span id="selectedModels" class="text-green-400 font-bold">0</span> 个
+                </div>
+                
+                <div id="modelList" class="flex-1 overflow-y-auto space-y-2 bg-slate-900/50 rounded-lg p-4">
+                    <!-- 模型列表将动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 最终结果 -->
+        <div id="resultSection" class="hidden bg-slate-800/50 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
+            <h2 class="text-2xl font-bold mb-4 text-white">
+                📊 综合分析报告
+            </h2>
+            <div id="finalResult" class="text-sm leading-relaxed whitespace-pre-wrap text-white" style="font-family: 'Microsoft YaHei', sans-serif;"></div>
+        </div>
+    </div>
+
+    <script src="/static/particles.js"></script>
+    <script src="/static/app.js"></script>
+    <script>
+        const colorMap = {
+            slate: 'gradient-card-slate', cyan: 'gradient-card-cyan', violet: 'gradient-card-violet',
+            emerald: 'gradient-card-emerald', blue: 'gradient-card-blue', indigo: 'gradient-card-indigo',
+            fuchsia: 'gradient-card-fuchsia', orange: 'gradient-card-orange', amber: 'gradient-card-amber',
+            red: 'gradient-card-red'
+        };
+        
+        // 智能体描述
+        function getAgentDescription(agentId) {
+            const descriptions = {
+                'macro': '分析GDP、CPI、货币政策及系统性风险，判断宏观水位',
+                'industry': '跟踪行业指数、景气度及轮动规律，把握产业机会',
+                'technical': '精通趋势分析、支撑阻力位及量价关系，识别买卖信号',
+                'funds': '监控北向资金、主力资金及融资融券动向，追踪资金流向',
+                'fundamental': '财务报表分析、估值模型及价值发现，评估投资价值',
+                'manager_fundamental': '整合宏观、行业、基本面观点，形成综合判断',
+                'manager_momentum': '整合技术面和资金面分析，判断短期动能',
+                'risk_system': '识别系统性危机与流动性问题，预警市场风险',
+                'risk_portfolio': '管理组合集中度、回撤及止损策略，控制风险暴露',
+                'gm': '拥有最终决策权，综合收益与风险，做唯一指令'
+            };
+            return descriptions[agentId] || '专业分析师';
+        }
+        
+        let configMode = false;
+        function toggleConfig() {
+            configMode = !configMode;
+            document.querySelectorAll('.agent-config').forEach(el => {
+                el.classList.toggle('hidden', !configMode);
+            });
+        }
+        
+        // 模型管理
+        let allModels = [];
+        let selectedModelIds = new Set();
+        let currentModelTypeFilter = 'all';
+        
+        function openModelManager() {
+            document.getElementById('modelManagerModal').classList.remove('hidden');
+            renderModelList();
+        }
+        
+        function closeModelManager() {
+            document.getElementById('modelManagerModal').classList.add('hidden');
+        }
+        
+        function filterModelType(type) {
+            currentModelTypeFilter = type;
+            // 更新按钮状态
+            document.querySelectorAll('.model-type-filter').forEach(btn => {
+                if (btn.dataset.type === type) {
+                    btn.className = 'model-type-filter px-3 py-1 bg-blue-600 rounded-lg text-xs';
+                } else {
+                    btn.className = 'model-type-filter px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs';
+                }
+            });
+            renderModelList();
+        }
+        
+        function renderModelList() {
+            const searchTerm = document.getElementById('modelSearch')?.value.toLowerCase() || '';
+            const modelList = document.getElementById('modelList');
+            
+            let filteredModels = allModels;
+            
+            // 类型筛选
+            if (currentModelTypeFilter !== 'all') {
+                filteredModels = filteredModels.filter(model => 
+                    model.name.toLowerCase().includes(currentModelTypeFilter.toLowerCase())
+                );
+            }
+            
+            // 搜索筛选
+            filteredModels = filteredModels.filter(model => 
+                model.name.toLowerCase().includes(searchTerm) || 
+                model.label.toLowerCase().includes(searchTerm)
+            );
+            
+            modelList.innerHTML = filteredModels.map(model => `
+                <label class="flex items-center gap-3 p-3 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer transition-colors">
+                    <input type="checkbox" 
+                           class="model-checkbox w-4 h-4 text-blue-600 bg-slate-900 border-slate-600 rounded focus:ring-blue-500" 
+                           data-model-id="${model.name}" 
+                           ${selectedModelIds.has(model.name) ? 'checked' : ''}>
+                    <div class="flex-1">
+                        <div class="text-white text-sm font-medium">${model.label}</div>
+                        <div class="text-xs text-slate-400">${model.provider} | ${model.name}</div>
+                    </div>
+                </label>
+            `).join('');
+            
+            document.getElementById('totalModels').textContent = allModels.length;
+            document.getElementById('selectedModels').textContent = selectedModelIds.size;
+            
+            // 绑定复选框事件
+            document.querySelectorAll('.model-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    if (this.checked) {
+                        selectedModelIds.add(this.dataset.modelId);
+                    } else {
+                        selectedModelIds.delete(this.dataset.modelId);
+                    }
+                    document.getElementById('selectedModels').textContent = selectedModelIds.size;
+                });
+            });
+        }
+        
+        function selectAllModels() {
+            allModels.forEach(model => selectedModelIds.add(model.name));
+            renderModelList();
+        }
+        
+        function deselectAllModels() {
+            selectedModelIds.clear();
+            renderModelList();
+        }
+        
+        function saveModelSelection() {
+            // 更新 MODEL_OPTIONS
+            const newModelOptions = allModels.filter(model => selectedModelIds.has(model.name));
+            MODEL_OPTIONS.length = 0;
+            MODEL_OPTIONS.push(...newModelOptions);
+            
+            // 更新所有下拉框
+            document.querySelectorAll('.model-select').forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = MODEL_OPTIONS.map(opt => 
+                    `<option value="${opt.name}" data-provider="${opt.provider}">${opt.label}</option>`
+                ).join('');
+                // 尝试恢复原值，如果不存在则选第一个
+                if (MODEL_OPTIONS.find(m => m.name === currentValue)) {
+                    select.value = currentValue;
+                } else if (MODEL_OPTIONS.length > 0) {
+                    select.value = MODEL_OPTIONS[0].name;
+                }
+            });
+            
+            // 保存到文件
+            saveAgentConfigs();
+            
+            alert(`✅ 已保存 ${selectedModelIds.size} 个模型`);
+            closeModelManager();
+        }
+
+        // 保存配置（智能体 + 模型选择）
+        async function saveAgentConfigs() {
+            try {
+                const configData = {
+                    agents: appState.agentConfigs.map(config => ({
+                        id: config.id,
+                        modelName: config.modelName,
+                        modelProvider: config.modelProvider,
+                        temperature: config.temperature
+                    })),
+                    selectedModels: [...selectedModelIds]
+                };
+                
+                const response = await fetch(`${API_BASE}/api/config/agents`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(configData)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    console.log('✅ 配置已保存到文件');
+                } else {
+                    console.error('❌ 保存失败:', data.error);
+                }
+            } catch (error) {
+                console.error('❌ 保存配置失败:', error);
+            }
+        }
+        
+        // 从文件加载配置（智能体 + 模型选择）
+        async function loadAgentConfigs() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config/agents`);
+                const result = await response.json();
+                
+                if (!result.success || !result.data) {
+                    console.log('ℹ️ 没有保存的配置');
+                    return;
+                }
+                
+                const data = result.data;
+                
+                // 加载智能体配置
+                if (data.agents && data.agents.length > 0) {
+                    data.agents.forEach(savedConfig => {
+                        const agentConfig = appState.agentConfigs.find(c => c.id === savedConfig.id);
+                        if (agentConfig) {
+                            agentConfig.modelName = savedConfig.modelName;
+                            agentConfig.modelProvider = savedConfig.modelProvider;
+                            agentConfig.temperature = savedConfig.temperature;
+                            
+                            // 更新界面
+                            const select = document.querySelector(`.model-select[data-agent-id="${savedConfig.id}"]`);
+                            if (select) select.value = savedConfig.modelName;
+                            
+                            const tempSlider = document.querySelector(`.custom-range[data-agent-id="${savedConfig.id}"]`);
+                            if (tempSlider) {
+                                tempSlider.value = savedConfig.temperature;
+                                const tempDisplay = tempSlider.previousElementSibling?.querySelector('.temp-display');
+                                if (tempDisplay) tempDisplay.textContent = savedConfig.temperature.toFixed(1);
+                            }
+                        }
+                    });
+                    console.log(`✅ 已恢复 ${data.agents.length} 个智能体配置`);
+                }
+                
+                // 加载模型选择
+                if (data.selectedModels && data.selectedModels.length > 0) {
+                    selectedModelIds = new Set(data.selectedModels);
+                    console.log(`✅ 已恢复 ${data.selectedModels.length} 个模型选择`);
+                }
+            } catch (error) {
+                console.error('❌ 加载配置失败:', error);
+            }
+        }
+        
+        // 更新API状态点
+        function updateApiStatusDot(apiName, status) {
+            const dotEl = document.getElementById(`status-dot-${apiName}`);
+            if (!dotEl) return;
+            
+            // 状态: unconfigured(灰色), error(红色), success(绿色)
+            const colors = {
+                unconfigured: 'bg-slate-500',
+                error: 'bg-red-500 animate-pulse',
+                success: 'bg-green-500'
+            };
+            
+            dotEl.className = `w-2 h-2 rounded-full ${colors[status] || 'bg-slate-500'}`;
+        }
+        
+        // 加载后端配置
+        async function loadBackendConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config`);
+                const data = await response.json();
+                
+                if (data.configured) {
+                    // 显示已配置状态
+                    Object.entries(data.configured).forEach(([key, configured]) => {
+                        const statusEl = document.getElementById(`${key}-status`);
+                        if (statusEl && configured) {
+                            statusEl.textContent = '(✅ 已配置)';
+                            // 设置输入框为placeholder
+                            const inputEl = document.getElementById(`${key}Key`);
+                            if (inputEl) {
+                                inputEl.placeholder = '•••••••• (后端已配置)';
+                            }
+                            // 更新状态点为绿色（已配置，但还未验证）
+                            updateApiStatusDot(key, 'success');
+                        } else {
+                            // 未配置，保持灰色
+                            updateApiStatusDot(key, 'unconfigured');
+                        }
+                    });
+                }
+                
+                console.log('✅ 后端配置加载成功:', data);
+            } catch (error) {
+                console.error('❌ 加载后端配置失败:', error);
+                // 所有API设置为错误状态
+                ['gemini', 'deepseek', 'qwen', 'siliconflow', 'juhe'].forEach(key => {
+                    updateApiStatusDot(key, 'error');
+                });
+            }
+        }
+        
+        // 加载硅基流动模型
+        async function loadSiliconFlowModels() {
+            try {
+                const response = await fetch(`${API_BASE}/api/ai/siliconflow-models`);
+                const data = await response.json();
+                
+                if (data.success && data.models) {
+                    // 将所有模型添加到 allModels
+                    data.models.forEach(model => {
+                        const modelData = {
+                            provider: 'SILICONFLOW',
+                            name: model.id,
+                            label: model.label || model.id
+                        };
+                        if (!allModels.find(m => m.name === model.id)) {
+                            allModels.push(modelData);
+                        }
+                    });
+                    // 如果没有从文件加载模型选择，使用默认值
+                    if (selectedModelIds.size === 0) {
+                        // 默认选中基础模型 + 前20个
+                        MODEL_OPTIONS.forEach(m => selectedModelIds.add(m.name));
+                        allModels.slice(0, 20).forEach(m => selectedModelIds.add(m.name));
+                    }
+                    
+                    // 更新 MODEL_OPTIONS 为选中的模型
+                    MODEL_OPTIONS.length = 0;
+                    MODEL_OPTIONS.push(...allModels.filter(m => selectedModelIds.has(m.name)));
+                    
+                    // 更新所有下拉框
+                    document.querySelectorAll('.model-select').forEach(select => {
+                        const currentValue = select.value;
+                        select.innerHTML = MODEL_OPTIONS.map(opt => 
+                            `<option value="${opt.name}" data-provider="${opt.provider}">${opt.label}</option>`
+                        ).join('');
+                        if (MODEL_OPTIONS.find(m => m.name === currentValue)) {
+                            select.value = currentValue;
+                        }
+                    });
+                    
+                    console.log(`✅ 加载了 ${allModels.length} 个模型，已选中 ${selectedModelIds.size} 个`);
+                }
+            } catch (error) {
+                console.error('❌ 加载硅基流动模型失败:', error);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 4个阶段的网格容器
+            const stage1Grid = document.getElementById('stage1Grid');
+            const stage2Grid = document.getElementById('stage2Grid');
+            const stage3Grid = document.getElementById('stage3Grid');
+            const stage4Grid = document.getElementById('stage4Grid');
+            
+            AGENTS.forEach((agent, index) => {
+                const card = document.createElement('div');
+                card.className = `${colorMap[agent.color] || 'gradient-card-blue'} rounded-xl p-4 transition-all duration-300 hover:scale-105 hover:shadow-xl`;
+                card.id = `agent-${agent.id}`;
+                
+                card.innerHTML = `
+                    <div class="mb-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="text-2xl">${agent.icon}</div>
+                                <div class="font-semibold text-white text-sm whitespace-nowrap">${agent.title}</div>
+                            </div>
+                            <span class="status-badge px-2 py-1 rounded-full text-xs font-medium bg-slate-700 text-slate-300 whitespace-nowrap">待命</span>
+                        </div>
+                        <div class="flex items-center justify-between pl-8">
+                            <div class="text-xs text-slate-400 uppercase tracking-wide">${agent.role}</div>
+                            <div class="token-usage text-xs text-slate-500" style="font-family: 'Consolas', monospace;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="agent-config hidden mb-3 space-y-3 p-3 bg-slate-900/50 rounded-lg">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">模型 (Model)</label>
+                            <select class="model-select w-full px-2 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-white" data-agent-id="${agent.id}">
+                                ${MODEL_OPTIONS.map(opt => 
+                                    `<option value="${opt.name}" data-provider="${opt.provider}" ${opt.name === agent.modelName ? 'selected' : ''}>${opt.label}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs text-slate-400">随机性 (Temp)</label>
+                                <span class="temp-display font-mono text-xs text-blue-400 font-semibold">${agent.temperature}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">严谨</span>
+                                <input type="range" class="custom-range flex-1" min="0" max="1" step="0.1" value="${agent.temperature}" data-agent-id="${agent.id}">
+                                <span class="text-[10px] text-slate-500">发散</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="agent-content bg-slate-900/50 rounded-lg p-3 min-h-[250px] max-h-[500px] overflow-y-auto text-sm text-white leading-relaxed" style="font-family: 'Microsoft YaHei', sans-serif;">
+                        <!-- 骨架屏加载状态 -->
+                    </div>
+                    
+                    <div class="mt-3 pt-3 border-t border-slate-700/50">
+                        <p class="text-xs text-slate-500 leading-relaxed">${getAgentDescription(agent.id)}</p>
+                    </div>
+                `;
+                
+                // 根据索引分配到不同阶段
+                if (index < 5) {
+                    stage1Grid.appendChild(card); // 第一阶段：5个分析师
+                } else if (index < 7) {
+                    stage2Grid.appendChild(card); // 第二阶段：2个经理
+                } else if (index < 9) {
+                    stage3Grid.appendChild(card);
+                } else {
+                    stage4Grid.appendChild(card);
+                }
+            });
+            
+            // 绑定模型选择事件
+            document.querySelectorAll('.model-select').forEach(select => {
+                select.addEventListener('change', function(e) {
+                    const agentId = e.target.dataset.agentId;
+                    const selectedOption = e.target.options[e.target.selectedIndex];
+                    const modelName = selectedOption.value;
+                    const modelProvider = selectedOption.dataset.provider;
+                    const agentConfig = appState.agentConfigs.find(c => c.id === agentId);
+                    if (agentConfig) {
+                        agentConfig.modelName = modelName;
+                        agentConfig.modelProvider = modelProvider;
+                        saveAgentConfigs();
+                    }
+                });
+            });
+            
+            // 绑定温度滑块事件
+            document.querySelectorAll('.custom-range').forEach(tempSlider => {
+                const tempDisplay = tempSlider.previousElementSibling?.querySelector('.temp-display');
+                tempSlider.addEventListener('input', function(e) {
+                    const agentId = e.target.dataset.agentId;
+                    const value = parseFloat(e.target.value);
+                    tempDisplay.textContent = value.toFixed(1);
+                    const agentConfig = appState.agentConfigs.find(c => c.id === agentId);
+                    if (agentConfig) {
+                        agentConfig.temperature = value;
+                        saveAgentConfigs();
+                    }
+                });
+            });
+            
+            console.log('✅ 10个智能体卡片已创建（精美版）');
+            
+            // 加载后端配置和模型
+            loadBackendConfig();
+            loadSiliconFlowModels();
+            
+            // 加载保存的配置
+            loadAgentConfigs();
+            
+            // 绑定模型搜索
+            document.getElementById('modelSearch')?.addEventListener('input', renderModelList);
+        });
+        
+        // 重写状态更新函数以适配新样式
+        function updateAgentStatus(agentId, status, content = null, usage = null) {
+            const card = document.getElementById(`agent-${agentId}`);
+            if (!card) return;
+
+            const statusEl = card.querySelector('.status-badge');
+            const contentEl = card.querySelector('.agent-content');
+            const tokenEl = card.querySelector('.token-usage');
+            const modelSelect = card.querySelector('.model-select');
+            const tempSlider = card.querySelector('.custom-range');
+
+            const statusConfig = {
+                idle: { class: 'bg-slate-700 text-slate-300', text: '待命' },
+                loading: { class: 'bg-yellow-500/20 text-yellow-400 animate-pulse', text: '分析中...' },
+                success: { class: 'bg-green-500/20 text-green-400', text: '完成' },
+                error: { class: 'bg-red-500/20 text-red-400', text: '错误' }
+            };
+
+            const config = statusConfig[status];
+            statusEl.className = `status-badge px-2 py-1 rounded-full text-xs font-medium ${config.class}`;
+            statusEl.textContent = config.text;
+            
+            // 分析时禁用模型和温度修改
+            if (status === 'loading') {
+                if (modelSelect) modelSelect.disabled = true;
+                if (tempSlider) tempSlider.disabled = true;
+            } else if (status === 'success' || status === 'error' || status === 'idle') {
+                if (modelSelect) modelSelect.disabled = false;
+                if (tempSlider) tempSlider.disabled = false;
+            }
+
+            // 更新token显示
+            if (usage && tokenEl) {
+                tokenEl.innerHTML = `📊 ${usage.total_tokens} tokens`;
+                tokenEl.title = `输入: ${usage.prompt_tokens} | 输出: ${usage.completion_tokens}`;
+            }
+            
+            // 更新内容区域
+            if (status === 'loading' && !content) {
+                // 显示骨架屏加载动画
+                contentEl.innerHTML = `
+                    <div class="skeleton skeleton-line" style="width: 100%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 95%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 90%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 85%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 95%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 80%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 88%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 92%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 75%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 96%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 82%;"></div>
+                    <div class="skeleton skeleton-line" style="width: 90%;"></div>
+                `;
+            } else if (content !== null && content !== '') {
+                if (status === 'success') {
+                    if (!typeWriters[agentId]) typeWriters[agentId] = new TypeWriter(contentEl, content, 15);
+                    else { typeWriters[agentId].text = content; typeWriters[agentId].index = 0; }
+                    typeWriters[agentId].start();
+                } else {
+                    contentEl.innerHTML = content;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

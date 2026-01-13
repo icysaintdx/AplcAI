@@ -1,0 +1,67 @@
+{
+  "agents": [
+    {
+      "id": "macro",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.2
+    },
+    {
+      "id": "industry",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.3
+    },
+    {
+      "id": "technical",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.15
+    },
+    {
+      "id": "funds",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.3
+    },
+    {
+      "id": "fundamental",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.2
+    },
+    {
+      "id": "manager_fundamental",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.35
+    },
+    {
+      "id": "manager_momentum",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.4
+    },
+    {
+      "id": "risk_system",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.1
+    },
+    {
+      "id": "risk_portfolio",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.2
+    },
+    {
+      "id": "gm",
+      "modelName": "Qwen/Qwen3-8B",
+      "modelProvider": "SILICONFLOW",
+      "temperature": 0.45
+    }
+  ],
+  "selectedModels": [
+    "Qwen/Qwen3-8B"
+  ]
+}
